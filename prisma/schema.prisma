@@ -1,0 +1,125 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ProjectStatus {
+  BACKLOG
+  IDEATION
+  PLANNING
+  SHOOTING
+  EDITING
+  WEB_BUILD
+  QA
+  PUBLISH
+  DONE
+}
+
+enum DeliverableStatus {
+  BACKLOG
+  PLANNED
+  IN_PROGRESS
+  REVIEW
+  DONE
+  CANCELLED
+}
+
+enum LinkType {
+  DRIVE_FOLDER
+  EXPORTS_FOLDER
+  FILE
+  REF
+  OTHER
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name       String
+  client     String?
+  status     ProjectStatus @default(BACKLOG)
+  deadlineAt DateTime?
+
+  narrative  String? // “miltä tämän pitää tuntua” / viesti
+  nextAction String?
+
+  driveFolderUrl String?
+  exportsUrl     String?
+
+  deliverables   Deliverable[]
+  checklistItems ChecklistItem[]
+  links          Link[]
+}
+
+model Deliverable {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+
+  type    String // e.g. "Still", "Hero video", "Landing page"
+  formats String? // e.g. "9:16, 1:1"
+  status  DeliverableStatus @default(PLANNED)
+  dueAt   DateTime?
+
+  url String?
+}
+
+model Stage {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name  String
+  order Int
+
+  checklistItems ChecklistItem[]
+}
+
+model ChecklistItem {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+
+  stage   Stage?  @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  stageId String?
+
+  title String
+  done  Boolean   @default(false)
+  dueAt DateTime?
+}
+
+model Link {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  type  LinkType @default(OTHER)
+  label String?
+  url   String
+
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String?
+}
+
+model StyleToken {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  key   String
+  value String
+  notes String?
+}
